@@ -1,0 +1,108 @@
+classDiagram
+    direction TB
+
+    class PaperDocument {
+        +PaperMode Mode
+        +PaperFragment SelectedFragment
+        +Level CurrentLevel
+        +IReadOnlyList~PaperLayer~ Layers
+        +int FoldsUsed
+        +int CutsUsed
+        +bool Folded
+        +float SolutionPercent
+        +bool Solved
+        +CycleMode()
+        +SelectFragment(Vector2 point)
+        +ApplyLine(Vector2 start, Vector2 end)
+        +Unfold()
+        +Undo()
+        +Reset()
+        +AdvanceLevel()
+    }
+
+    class PaperMode {
+        <<enumeration>>
+        Fold
+        Cut
+        Select
+    }
+
+    class ActionHistory {
+        +IReadOnlyList~PaperAction~ Actions
+        +Record(PaperAction action)
+        +Undo() bool
+        +Clear()
+    }
+
+    class PaperAction {
+        <<struct>>
+        +ActionType Type
+        +Vector2 Start
+        +Vector2 End
+    }
+
+    class ActionType {
+        <<enumeration>>
+        Fold
+        Cut
+        Unfold
+    }
+
+    class GeometryCalculator {
+        +IReadOnlyList~PaperLayer~ CurrentLayers
+        +Reset()
+        +Fold(Vector2 start, Vector2 end) bool
+        +Cut(Vector2 start, Vector2 end) bool
+        +Unfold()
+        +UnfoldedShape() PaperLayer
+        +FindFragments() List~PaperFragment~
+        +FindVisibleFace(Vector2 point) PaperVertex[]
+    }
+
+    class Level {
+        +string Name
+        +string Hint
+        +int MaxFolds
+        +int MaxCuts
+        +PaperLayer Target
+        +CalculateSolutionPercent(PaperLayer sheet) float
+        +IsSolved(float solutionPercent, int fragmentCount) bool
+    }
+
+    class PaperLayer {
+        +List~PaperVertex[]~ Faces
+        +List~PaperCut~ Cuts
+        +bool Back
+    }
+
+    class PaperFragment {
+        +HashSet~PaperVertex[]~ Faces
+    }
+
+    class PaperCut {
+        <<struct>>
+        +PaperVertex Start
+        +PaperVertex End
+    }
+
+    class PaperVertex {
+        <<struct>>
+        +Vector2 Position
+        +Vector2 Flat
+    }
+
+    PaperDocument --> PaperMode : current mode
+    PaperDocument *-- GeometryCalculator
+    PaperDocument *-- ActionHistory
+    PaperDocument *-- "1..*" Level
+    PaperDocument *-- "0..*" PaperFragment : fragments
+    PaperDocument --> "0..1" PaperFragment : selection
+    ActionHistory *-- "0..*" PaperAction
+    PaperAction --> ActionType
+    GeometryCalculator *-- "1..*" PaperLayer : layers
+    GeometryCalculator ..> PaperFragment : finds
+    Level *-- PaperLayer : target
+    PaperLayer *-- "0..*" PaperCut
+    PaperLayer *-- "3..*" PaperVertex : face vertices
+    PaperFragment o-- "3..*" PaperVertex : face vertices
+    PaperCut *-- "2" PaperVertex : endpoints
