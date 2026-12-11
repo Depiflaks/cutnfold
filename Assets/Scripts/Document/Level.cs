@@ -1,48 +1,59 @@
 using System;
-using UnityEngine;
+using System.Collections.Generic;
 
 namespace CutNFold
 {
     internal sealed class Level
     {
-        private const float RequiredPercent = 80f;
-        public readonly string Name;
-        public readonly string Hint;
-        public readonly int MaxFolds;
-        public readonly int MaxCuts;
-        public readonly PaperLayer Target;
+        public readonly IReadOnlyList<PaperTask> Tasks;
 
-        private Level(string name, string hint, int folds, int cuts, params Vector2[] outline)
-        {
-            Name = name;
-            Hint = hint;
-            MaxFolds = folds;
-            MaxCuts = cuts;
-            Target = new PaperLayer();
-            Target.Faces.Add(Array.ConvertAll(outline, point => new PaperVertex(point, point)));
-        }
+        private Level(params PaperTask[] tasks) => Tasks = Array.AsReadOnly(tasks);
 
-        public static Level[] CreateLevels()
-        {
-            return new[]
-            {
-                new Level("Равнобедренный треугольник",
-                    "1. Сложите по центру снизу вверх.\n" +
-                    "2. Разрежьте стопку от верхнего левого угла к нижнему правому.\n" +
-                    "3. Оставьте нижнюю часть и разверните её.",
-                    1, 3, new(-1, -1), new(1, -1), new(0, 1)),
-                new Level("Ромб",
-                    "1. Сложите по центру вверх, затем влево.\n" +
-                    "2. Разрежьте от середины левого края к нижнему правому углу стопки.\n" +
-                    "3. Оставьте нижнюю левую часть и разверните её.",
-                    2, 3, new(-1, 0), new(0, -0.5f), new(1, 0), new(0, 0.5f))
-            };
-        }
+        public static Level[] CreateLevels() => new[] { CreateTriangleLevel(), CreateTwoFoldLevel() };
 
-        public float CalculateSolutionPercent(PaperLayer sheet) =>
-            Mathf.Clamp01(GeometryCalculator.SilhouetteOverlap(sheet, Target.Faces[0])) * 100f;
+        private static Level CreateTriangleLevel() => new(
+            new PaperTask("Равнобедренный треугольник",
+                "1. Сложите правую половину листа влево.\n" +
+                "2. Разрежьте стопку от нижнего левого угла к верхнему правому.\n" +
+                "3. Оставьте нижнюю правую часть и разверните её.",
+                1, 1, new(-1, -1), new(1, -1), new(0, 1)),
+            new PaperTask("Прямоугольный треугольник",
+                "1. Сложите по диагонали от верхнего правого угла к нижнему левому.\n" +
+                "2. Разрежьте от верхнего левого угла к центру листа.\n" +
+                "3. Оставьте нижнюю левую часть и разверните её.",
+                1, 1, new(-1, -1), new(1, -1), new(-1, 1)),
+            new PaperTask("Низкий треугольник",
+                "1. Сложите правую половину листа влево.\n" +
+                "2. Разрежьте от нижнего левого угла к середине правого края стопки.\n" +
+                "3. Оставьте нижнюю правую часть и разверните её.",
+                1, 1, new(-1, -1), new(1, -1), new(0, 0)),
+            new PaperTask("Узкий треугольник",
+                "1. Сложите нижнюю половину листа вверх.\n" +
+                "2. Разрежьте от середины левого края к отметке на ¾ нижнего края, считая слева.\n" +
+                "3. Оставьте нижнюю левую часть и разверните её.",
+                1, 1, new(-1, -0.5f), new(0.5f, 0), new(-1, 0.5f)));
 
-        public bool IsSolved(float solutionPercent, int fragmentCount) =>
-            fragmentCount == 1 && solutionPercent > RequiredPercent;
+        private static Level CreateTwoFoldLevel() => new(
+            new PaperTask("Ромб",
+                "1. Сложите по центру вверх, затем влево.\n" +
+                "2. Разрежьте от середины левого края к нижнему правому углу стопки.\n" +
+                "3. Оставьте нижнюю левую часть и разверните её.",
+                2, 1, new(-1, 0), new(0, -0.5f), new(1, 0), new(0, 0.5f)),
+            new PaperTask("Восьмиугольник",
+                "1. Сложите по центру вверх, затем влево.\n" +
+                "2. Срежьте верхний левый угол, соединив середины левого и верхнего краёв стопки.\n" +
+                "3. Оставьте большую часть и разверните её.",
+                2, 1, new(-1, -0.5f), new(-0.5f, -1), new(0.5f, -1), new(1, -0.5f),
+                new(1, 0.5f), new(0.5f, 1), new(-0.5f, 1), new(-1, 0.5f)),
+            new PaperTask("Квадрат",
+                "1. Сложите по центру вверх, затем влево.\n" +
+                "2. Разрежьте стопку от нижнего левого угла к верхнему правому.\n" +
+                "3. Оставьте нижнюю правую часть и разверните её.",
+                2, 1, new(-1, 0), new(0, -1), new(1, 0), new(0, 1)),
+            new PaperTask("Прямоугольник",
+                "1. Сложите по центру вверх, затем влево.\n" +
+                "2. Разрежьте стопку горизонтально через середины боковых краёв.\n" +
+                "3. Оставьте нижнюю половину и разверните её.",
+                2, 1, new(-1, -0.5f), new(1, -0.5f), new(1, 0.5f), new(-1, 0.5f)));
     }
 }

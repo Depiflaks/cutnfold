@@ -24,7 +24,7 @@ namespace CutNFold
         private EventSystem eventSystem;
         private PointerEventData pointer;
         private Font font;
-        private Text levelLabel;
+        private Text taskLabel;
         private Image mode;
         private Text modeLabel;
         private Text status;
@@ -47,7 +47,6 @@ namespace CutNFold
         private PaperGraphic paper;
         private Rect safeArea;
         private Vector2Int screenSize;
-        private int displayedLevel = -1;
 
         private void OnEnable()
         {
@@ -74,7 +73,6 @@ namespace CutNFold
         {
             RemoveUiObject(canvas);
             RemoveUiObject(eventSystem);
-            displayedLevel = -1;
             screenSize = default;
         }
 
@@ -100,7 +98,7 @@ namespace CutNFold
         {
             root = Element<RectTransform>("Safe area", canvas.transform);
             root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
-            levelLabel = Label("Level", root, "", 28, Ink, TextAnchor.MiddleLeft, true);
+            taskLabel = Label("Level and task", root, "", 21, Ink, TextAnchor.MiddleLeft, true);
             reset = MakeButton("Сброс", root, document.Reset);
             help = MakeButton("?", root, () => helpOverlay.gameObject.SetActive(true));
             help.GetComponentInChildren<Text>().fontSize = 25;
@@ -144,9 +142,9 @@ namespace CutNFold
 
         private void CreateResultPanel()
         {
-            resultPanel = Fill("Level result", root, Surface).rectTransform;
+            resultPanel = Fill("Task result", root, Surface).rectTransform;
             resultPanel.anchorMin = resultPanel.anchorMax = resultPanel.pivot = new Vector2(0.5f, 0);
-            resultTitle = Label("Result title", resultPanel, "Уровень пройден!", 24, Success, TextAnchor.MiddleCenter, true);
+            resultTitle = Label("Result title", resultPanel, "", 24, Success, TextAnchor.MiddleCenter, true);
             resultButton = MakeButton("Далее", resultPanel, ContinueAfterResult);
             resultButtonLabel = resultButton.GetComponentInChildren<Text>();
             resultButtonLabel.color = Color.white;
@@ -155,7 +153,7 @@ namespace CutNFold
         private void ContinueAfterResult()
         {
             if (!document.Solved) document.Reset();
-            else document.AdvanceLevel();
+            else document.AdvanceTask();
         }
 
         private void CreateGameOverDialog()
@@ -208,28 +206,21 @@ namespace CutNFold
 
         private void RefreshPaper()
         {
-            RefreshLevel();
+            taskLabel.text = $"Уровень {document.LevelIndex + 1} · Задача {document.TaskIndex + 1}/{document.CurrentLevel.Tasks.Count}";
             paper.SetPaper(document.Layers, !document.HasResult);
             RefreshResult();
             RefreshMode();
             RefreshStatus();
         }
 
-        private void RefreshLevel()
-        {
-            if (displayedLevel == document.LevelIndex) return;
-            displayedLevel = document.LevelIndex;
-            levelLabel.text = $"Уровень {displayedLevel + 1}";
-            closeGoal.gameObject.SetActive(false);
-        }
-
         private void RefreshMode()
         {
+            PaperTask task = document.CurrentTask;
             mode.gameObject.SetActive(!document.HasResult);
             modeLabel.text = document.Mode switch
             {
-                PaperMode.Fold => "Режим сгиба",
-                PaperMode.Cut => "Режим разреза",
+                PaperMode.Fold => $"Режим сгиба · {document.FoldsUsed}/{task.RequiredFolds}",
+                PaperMode.Cut => $"Режим разреза · {document.CutsUsed}/{task.RequiredCuts}",
                 _ => "Выбор части"
             };
             modeLabel.color = document.Mode switch
@@ -248,6 +239,7 @@ namespace CutNFold
             showGoal.gameObject.SetActive(!document.HasResult);
             if (document.HasResult) closeGoal.gameObject.SetActive(false);
             resultTitle.gameObject.SetActive(solved);
+            resultTitle.text = document.HasNextTaskInLevel ? "Задача решена!" : "Уровень пройден!";
             resultButtonLabel.text = solved ? "Далее" : "Заново";
             resultButton.image.color = solved ? Success : Ink;
             LayoutResultPanel();
@@ -258,7 +250,7 @@ namespace CutNFold
         private void RefreshTarget()
         {
             bool visible = document.Solved || closeGoal.gameObject.activeSelf;
-            paper.SetTarget(visible ? document.CurrentLevel.Target : null);
+            paper.SetTarget(visible ? document.CurrentTask.Target : null);
         }
 
         private void RefreshHeaderControls()
@@ -270,17 +262,17 @@ namespace CutNFold
 
         private void RefreshStatus()
         {
-            Level level = document.CurrentLevel;
+            PaperTask task = document.CurrentTask;
             status.color = document.Solved ? Success : Muted;
             status.text = document.HasResult
                 ? (document.Solved ? $"Совпадение {document.SolutionPercent:0.#}%" : "")
                 : document.Mode switch
                 {
                     PaperMode.Select => "Коснитесь части, которую оставите.",
-                    PaperMode.Fold when document.FoldsUsed >= level.MaxFolds => "Коснитесь листа для смены режима.",
+                    PaperMode.Fold when document.FoldsUsed >= task.RequiredFolds => "Коснитесь листа для смены режима.",
                     PaperMode.Fold => "Проведите линию сгиба.",
                     _ when document.Folded && document.CutsUsed > 0 => "Свайп вправо по фону — проверка.",
-                    _ when document.CutsUsed >= level.MaxCuts => "Свайп влево по фону — отмена.",
+                    _ when document.CutsUsed >= task.RequiredCuts => "Свайп влево по фону — отмена.",
                     _ => "Проведите линию разреза."
                 };
         }
@@ -308,7 +300,7 @@ namespace CutNFold
 
         private void LayoutPlayArea()
         {
-            Place(levelLabel, 20, 16, 250, 48);
+            Place(taskLabel, 20, 16, 250, 48);
             Place(reset, 286, 16, 94, 48);
             Place(help, 392, 16, 48, 48);
             Place(board, 20, 82, 420, 420);

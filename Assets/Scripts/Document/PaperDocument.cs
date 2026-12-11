@@ -10,13 +10,16 @@ namespace CutNFold
     {
         private readonly GeometryCalculator geometry = new();
         private readonly ActionHistory history = new();
+        private readonly Level[] levels = Level.CreateLevels();
         private bool wasUnfolded;
 
         public event Action Changed;
-        private readonly Level[] levels = Level.CreateLevels();
         public int LevelIndex { get; private set; }
+        public int TaskIndex { get; private set; }
         public Level CurrentLevel => levels[LevelIndex];
-        public bool HasNextLevel => LevelIndex + 1 < levels.Length;
+        public PaperTask CurrentTask => CurrentLevel.Tasks[TaskIndex];
+        public bool HasNextTaskInLevel => TaskIndex + 1 < CurrentLevel.Tasks.Count;
+        private bool HasNextLevel => LevelIndex + 1 < levels.Length;
         public IReadOnlyList<PaperLayer> Layers => geometry.CurrentLayers;
         public PaperMode Mode { get; private set; } = PaperMode.Fold;
         public int FoldsUsed { get; private set; }
@@ -25,7 +28,7 @@ namespace CutNFold
         public float SolutionPercent { get; private set; }
         public bool Solved { get; private set; }
         public bool HasResult => wasUnfolded || Solved;
-        public bool IsGameOver => Solved && !HasNextLevel;
+        public bool IsGameOver => Solved && !HasNextTaskInLevel && !HasNextLevel;
 
         public PaperDocument() => Publish();
 
@@ -44,9 +47,9 @@ namespace CutNFold
         public void ApplyLine(Vector2 start, Vector2 end)
         {
             if ((end - start).sqrMagnitude < 0.01f) return;
-            if (Mode == PaperMode.Fold && FoldsUsed < CurrentLevel.MaxFolds)
+            if (Mode == PaperMode.Fold && FoldsUsed < CurrentTask.RequiredFolds)
                 Apply(new PaperAction(ActionType.Fold, start, end));
-            else if (Mode == PaperMode.Cut && CutsUsed < CurrentLevel.MaxCuts)
+            else if (Mode == PaperMode.Cut && CutsUsed < CurrentTask.RequiredCuts)
                 Apply(new PaperAction(ActionType.Cut, start, end));
         }
 
@@ -63,10 +66,15 @@ namespace CutNFold
             Publish();
         }
 
-        public void AdvanceLevel()
+        public void AdvanceTask()
         {
-            if (!Solved || !HasNextLevel) return;
-            LevelIndex++;
+            if (!Solved || IsGameOver) return;
+            if (HasNextTaskInLevel) TaskIndex++;
+            else
+            {
+                LevelIndex++;
+                TaskIndex = 0;
+            }
             Reset();
         }
 
@@ -144,8 +152,10 @@ namespace CutNFold
             int fragmentCount = CutsUsed > 0 ? geometry.FindFragments().Count : 1;
             if (fragmentCount > 1) Mode = PaperMode.Select;
             else if (Mode == PaperMode.Select) Mode = PaperMode.Cut;
-            SolutionPercent = CurrentLevel.CalculateSolutionPercent(geometry.UnfoldedShape());
-            Solved = !Folded && CutsUsed > 0 && CurrentLevel.IsSolved(SolutionPercent, fragmentCount);
+            PaperTask task = CurrentTask;
+            SolutionPercent = task.CalculateSolutionPercent(geometry.UnfoldedShape());
+            Solved = !Folded && FoldsUsed == task.RequiredFolds && CutsUsed == task.RequiredCuts &&
+                task.IsSolved(SolutionPercent, fragmentCount);
             Changed?.Invoke();
         }
     }
