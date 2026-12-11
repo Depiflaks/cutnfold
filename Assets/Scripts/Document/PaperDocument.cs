@@ -47,9 +47,9 @@ namespace CutNFold
         public void ApplyLine(Vector2 start, Vector2 end)
         {
             if ((end - start).sqrMagnitude < 0.01f) return;
-            if (Mode == PaperMode.Fold && FoldsUsed < CurrentTask.RequiredFolds)
+            if (Mode == PaperMode.Fold && FoldsUsed < CurrentTask.MaxFolds)
                 Apply(new PaperAction(ActionType.Fold, start, end));
-            else if (Mode == PaperMode.Cut && CutsUsed < CurrentTask.RequiredCuts)
+            else if (Mode == PaperMode.Cut && CutsUsed < CurrentTask.MaxCuts)
                 Apply(new PaperAction(ActionType.Cut, start, end));
         }
 
@@ -154,7 +154,7 @@ namespace CutNFold
             else if (Mode == PaperMode.Select) Mode = PaperMode.Cut;
             PaperTask task = CurrentTask;
             SolutionPercent = task.CalculateSolutionPercent(geometry.UnfoldedShape());
-            Solved = !Folded && FoldsUsed == task.RequiredFolds && CutsUsed == task.RequiredCuts &&
+            Solved = !Folded && FoldsUsed <= task.MaxFolds && CutsUsed <= task.MaxCuts &&
                 task.IsSolved(SolutionPercent, fragmentCount);
             Changed?.Invoke();
         }

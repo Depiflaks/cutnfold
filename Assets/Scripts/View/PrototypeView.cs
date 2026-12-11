@@ -219,8 +219,8 @@ namespace CutNFold
             mode.gameObject.SetActive(!document.HasResult);
             modeLabel.text = document.Mode switch
             {
-                PaperMode.Fold => $"Режим сгиба · {document.FoldsUsed}/{task.RequiredFolds}",
-                PaperMode.Cut => $"Режим разреза · {document.CutsUsed}/{task.RequiredCuts}",
+                PaperMode.Fold => $"Режим сгиба · {document.FoldsUsed}/{task.MaxFolds}",
+                PaperMode.Cut => $"Режим разреза · {document.CutsUsed}/{task.MaxCuts}",
                 _ => "Выбор части"
             };
             modeLabel.color = document.Mode switch
@@ -238,8 +238,10 @@ namespace CutNFold
             gameOverOverlay.gameObject.SetActive(document.IsGameOver);
             showGoal.gameObject.SetActive(!document.HasResult);
             if (document.HasResult) closeGoal.gameObject.SetActive(false);
-            resultTitle.gameObject.SetActive(solved);
-            resultTitle.text = document.HasNextTaskInLevel ? "Задача решена!" : "Уровень пройден!";
+            resultTitle.text = solved
+                ? (document.HasNextTaskInLevel ? "Задача решена!" : "Уровень пройден!")
+                : "Задача не решена";
+            resultTitle.color = solved ? Success : Ink;
             resultButtonLabel.text = solved ? "Далее" : "Заново";
             resultButton.image.color = solved ? Success : Ink;
             LayoutResultPanel();
@@ -265,14 +267,14 @@ namespace CutNFold
             PaperTask task = document.CurrentTask;
             status.color = document.Solved ? Success : Muted;
             status.text = document.HasResult
-                ? (document.Solved ? $"Совпадение {document.SolutionPercent:0.#}%" : "")
+                ? $"Совпадение {document.SolutionPercent:0.#}%"
                 : document.Mode switch
                 {
                     PaperMode.Select => "Коснитесь части, которую оставите.",
-                    PaperMode.Fold when document.FoldsUsed >= task.RequiredFolds => "Коснитесь листа для смены режима.",
+                    PaperMode.Fold when document.FoldsUsed >= task.MaxFolds => "Коснитесь листа для смены режима.",
                     PaperMode.Fold => "Проведите линию сгиба.",
                     _ when document.Folded && document.CutsUsed > 0 => "Свайп вправо по фону — проверка.",
-                    _ when document.CutsUsed >= task.RequiredCuts => "Свайп влево по фону — отмена.",
+                    _ when document.CutsUsed >= task.MaxCuts => "Свайп влево по фону — отмена.",
                     _ => "Проведите линию разреза."
                 };
         }
@@ -322,9 +324,9 @@ namespace CutNFold
         {
             float safeHeight = safeArea.height / root.localScale.y;
             resultPanel.anchoredPosition = new Vector2(0, (root.rect.height - safeHeight) / 2 + 12);
-            resultPanel.sizeDelta = new Vector2(420, document.Solved ? 90 : 64);
+            resultPanel.sizeDelta = new Vector2(420, 90);
             Place(resultTitle, 12, 4, 396, 30);
-            Place(resultButton, 12, document.Solved ? 36 : 10, 396, 44);
+            Place(resultButton, 12, 36, 396, 44);
         }
 
         private Image MakeModal(string name, out RectTransform panel)
