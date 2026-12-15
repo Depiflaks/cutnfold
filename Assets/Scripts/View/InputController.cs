@@ -109,7 +109,7 @@ namespace CutNFold
 
             float threshold = Mathf.Max(7, gestureBoard.width * 0.023f);
             dragged |= (position - start).sqrMagnitude >= threshold * threshold;
-            if (dragged) view.Preview(IsDrawingLine(position), paperStart, view.ToPaper(position));
+            if (dragged) view.Preview(IsDrawingLine(position), start, position);
         }
 
         private bool IsDrawingLine(Vector2 position)
@@ -140,9 +140,14 @@ namespace CutNFold
 
         private void ApplyTap(Vector2 position)
         {
-            if (!startedOnBoard || Time.unscaledTime - startTime > 0.45f) return;
-            if (document.Mode == PaperMode.Select) document.SelectFragment(view.ToPaper(position));
-            else document.CycleMode();
+            if (Time.unscaledTime - startTime > 0.45f || view.IsOverControl(position)) return;
+            if (document.Mode != PaperMode.Select)
+            {
+                document.CycleMode();
+                return;
+            }
+
+            if (startedOnBoard) document.SelectFragment(view.ToPaper(position));
         }
 
         private void ApplyBackgroundSwipe(Vector2 delta)

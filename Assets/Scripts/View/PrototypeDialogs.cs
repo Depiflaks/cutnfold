@@ -14,7 +14,7 @@ namespace CutNFold
             helpOverlay = Modal("Help", 314, 510, out RectTransform panel);
             Place(Label("Title", panel, "Как играть", 24, TextAnchor.MiddleLeft), 20, 12, 226, 43);
             Place(IconButton("Close", "Close", panel, CloseHelp), 258, 16, 39, 39);
-            HelpRow(panel, 76, "Tap", "Тап по экрану", "Коснитесь листа, чтобы сменить режим или выбрать часть.");
+            HelpRow(panel, 76, "Tap", "Тап по экрану", "Тап вне кнопок меняет режим. После разреза выберите часть листа.");
             HelpRow(panel, 160, "SwipeRight", "Свайп вправо", "По фону, чтобы развернуть лист и сравнить результат.");
             HelpRow(panel, 244, "SwipeLeft", "Свайп влево", "По фону, чтобы отменить последнее действие.");
             HelpRow(panel, 328, "DrawLine", "Линия на листе", "Проведите линию сгиба или разреза в выбранном режиме.");

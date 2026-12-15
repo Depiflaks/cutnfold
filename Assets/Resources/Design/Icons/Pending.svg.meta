@@ -4,9 +4,9 @@ ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 2
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
   script: {fileID: 12408, guid: 0000000000000000e000000000000000, type: 0}
   svgType: 1
   texturedSpriteMeshType: 0
@@ -16,7 +16,7 @@ ScriptedImporter:
   customPivot: {x: 0, y: 0}
   generatePhysicsShape: 0
   viewportOptions: 1
-  preserveViewport: 1
+  preserveViewport: 0
   advancedMode: 0
   tessellationMode: 1
   predefinedResolutionIndex: 1
@@ -39,15 +39,15 @@ ScriptedImporter:
   useSVGPixelsPerUnit: 0
   spriteData:
     TessellationDetail: 0
-    SpriteName:
-    SpritePivot: {x: 0, y: 0}
+    SpriteName: Pending
+    SpritePivot: {x: 0.5, y: 0.5}
     SpriteAlignment: 0
     SpriteBorder: {x: 0, y: 0, z: 0, w: 0}
     SpriteRect:
       serializedVersion: 2
       x: 0
       y: 0
-      width: 0
-      height: 0
-    SpriteID:
+      width: 128
+      height: 128
+    SpriteID: e5935594eabeb70418c6a51732925755
     PhysicsOutlines: []

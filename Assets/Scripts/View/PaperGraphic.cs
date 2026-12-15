@@ -13,7 +13,7 @@ namespace CutNFold
         private static readonly Color32 Pink = new(244, 142, 183, 255);
         private static readonly Color32 TargetTint = new(242, 120, 171, 106);
         private static readonly Color32 PaperShadow = new(150, 95, 57, 78);
-        private static readonly Color32 FoldColor = new(159, 53, 98, 255);
+        internal static readonly Color32 FoldColor = new(159, 53, 98, 255);
         private static readonly Color32 CutColor = new(130, 49, 79, 255);
 
         private IReadOnlyList<PaperLayer> layers;
@@ -27,7 +27,6 @@ namespace CutNFold
         private bool previewVisible;
         private Vector2 previewStart;
         private Vector2 previewEnd;
-        private PaperMode previewMode;
 
         public void SetPaper(IReadOnlyList<PaperLayer> currentLayers, bool showGuides)
         {
@@ -90,14 +89,13 @@ namespace CutNFold
                     paperBounds.height / rectTransform.rect.height)) + paperBounds.center;
         }
 
-        public void Preview(bool visible, Vector2 start = default, Vector2 end = default, PaperMode mode = default)
+        public void PreviewCut(bool visible, Vector2 start = default, Vector2 end = default)
         {
             if (previewVisible == visible && (!visible ||
-                (previewStart == start && previewEnd == end && previewMode == mode))) return;
+                (previewStart == start && previewEnd == end))) return;
             previewVisible = visible;
             previewStart = start;
             previewEnd = end;
-            previewMode = mode;
             SetVerticesDirty();
         }
 
@@ -120,7 +118,7 @@ namespace CutNFold
                 DrawLayer(mesh, layers[i], i == 0);
 
             if (showGuides) DrawGuides(mesh);
-            if (previewVisible) DrawPreview(mesh);
+            if (previewVisible) Stroke(mesh, ToLocal(previewStart), ToLocal(previewEnd), 2f, CutColor);
             if (comparing) DrawTarget(mesh, TargetTint);
         }
 
@@ -190,36 +188,7 @@ namespace CutNFold
             }
         }
 
-        private void DrawPreview(VertexHelper mesh)
-        {
-            Vector2 direction = (previewEnd - previewStart).normalized;
-            if (direction == Vector2.zero) return;
-            Vector2 start = ToLocal(previewStart);
-            Vector2 end = ToLocal(previewEnd);
-
-            if (previewMode == PaperMode.Cut)
-            {
-                Stroke(mesh, start, end, 2f, CutColor);
-                return;
-            }
-
-            DrawFoldPreview(mesh, start, direction);
-        }
-
-        private void DrawFoldPreview(VertexHelper mesh, Vector2 start, Vector2 direction)
-        {
-            Vector2 min = ToLocal(-Vector2.one);
-            Vector2 max = ToLocal(Vector2.one);
-            Rect rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-            float first = float.NegativeInfinity;
-            float last = float.PositiveInfinity;
-            if (!GeometryCalculator.ClipLineToRect(rect, start, direction, ref first, ref last)) return;
-            for (float distance = first; distance < last; distance += 8)
-                Stroke(mesh, start + direction * distance,
-                    start + direction * Mathf.Min(distance + 4.5f, last), 1.5f, FoldColor);
-        }
-
-        private static void Stroke(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color32 tint)
+        internal static void Stroke(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color32 tint)
         {
             Vector2 direction = (b - a).normalized;
             Vector2 edge = new Vector2(-direction.y, direction.x) * (width / 2);

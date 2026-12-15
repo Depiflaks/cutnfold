@@ -51,7 +51,6 @@ namespace CutNFold
 
         public void ShowMenu() => ShowScreen(GameScreen.Menu);
         public void ShowLevelSelection() => ShowScreen(GameScreen.Levels);
-        public void StartGame() => StartLevel(Mathf.Max(0, NextLevelIndex));
 
         public void StartNextLevel()
         {

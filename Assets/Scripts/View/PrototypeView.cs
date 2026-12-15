@@ -34,6 +34,7 @@ namespace CutNFold
         private RectTransform resultDetails;
         private RectTransform board;
         private PaperGraphic paper;
+        private FoldPreviewGraphic foldPreview;
         private Button nextLevel;
         private Button resultReset;
         private Button resultAction;
@@ -143,6 +144,8 @@ namespace CutNFold
             canvas.scaleFactor = scale;
             root.sizeDelta = new Vector2(Width, area.height / scale);
             root.anchoredPosition = (area.center - (Vector2)size / 2) / scale;
+            foldPreview.rectTransform.sizeDelta = (Vector2)size / scale;
+            foldPreview.rectTransform.anchoredPosition = -root.anchoredPosition;
             CropBackground(size);
             LayoutBoard();
             foreach (Image overlay in new[] { helpOverlay, settingsOverlay, gameOverOverlay })
@@ -182,8 +185,13 @@ namespace CutNFold
             return uiHits.Count > 0;
         }
 
-        internal void Preview(bool visible, Vector2 start = default, Vector2 end = default) =>
-            paper.Preview(visible, start, end, document.Mode);
+        internal void Preview(bool visible, Vector2 start = default, Vector2 end = default)
+        {
+            bool folding = visible && document.Mode == PaperMode.Fold;
+            foldPreview.SetLine(folding ? start : Vector2.zero, folding ? end : Vector2.zero);
+            if (visible && document.Mode == PaperMode.Cut) paper.PreviewCut(true, ToPaper(start), ToPaper(end));
+            else paper.PreviewCut(false);
+        }
 
         private void RefreshScreen()
         {
@@ -204,7 +212,7 @@ namespace CutNFold
             gameOverOverlay.gameObject.SetActive(false);
             showingGoal = false;
             wasSolved = false;
-            paper.Preview(false);
+            Preview(false);
             if (screen == GameScreen.Levels) RefreshLevelSelection();
         }
 
@@ -252,7 +260,7 @@ namespace CutNFold
         private void RefreshPaper()
         {
             PaperTask task = document.CurrentTask;
-            if (showingGoal || document.HasResult) paper.Preview(false);
+            if (showingGoal || document.HasResult) Preview(false);
             paper.SetPaper(document.Layers, !showingGoal && !document.HasResult);
             paper.SetComparison(task.Target, showingGoal, document.HasResult, document.Solved);
             goalLabel.text = showingGoal ? "К листу" : "Цель";

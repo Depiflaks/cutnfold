@@ -11,17 +11,14 @@ namespace CutNFold
         private void CreateStartScreen()
         {
             startScreen = Section("Main menu", root);
-            Place(IconButton("Help", "Help", startScreen, OpenHelp), 289, 25, 40, 40);
             Image logo = Svg("Logo", startScreen);
             AddShadow(logo, new Color32(103, 58, 31, 86), 2);
             Place(logo, 99, -93, 152, 152, 0.31f);
             Place(Label("Game title", startScreen, "CutNFold", 39), Inset, 76, ContentWidth, 45, 0.31f);
             Place(Label("Tagline", startScreen, "Сложи. Разрежь. Повтори форму.", 14, body: true),
                 Inset, 129, ContentWidth, 22, 0.31f);
-            Place(TextButton("Начать игру", startScreen, document.StartGame, Accent),
+            Place(TextButton("Играть", startScreen, document.ShowLevelSelection, Accent),
                 Inset, -2, ContentWidth, 52, 0.6f);
-            Place(TextButton("Выбор уровня", startScreen, document.ShowLevelSelection, Cream),
-                Inset, 65, ContentWidth, 49, 0.6f);
             Place(Label("Footer", startScreen, "Головоломка из бумаги", 12, tint: Muted, body: true),
                 Inset, -59, ContentWidth, 24, 1);
         }
@@ -93,13 +90,14 @@ namespace CutNFold
         private void CreatePlayScreen()
         {
             playScreen = Section("Gameplay", root);
-            CreatePlayHeader();
 
             board = Surface("Paper board", playScreen, Cream, 17).rectTransform;
             RectTransform viewport = Section("Paper viewport", board);
             viewport.gameObject.AddComponent<RectMask2D>();
             paper = Element<PaperGraphic>("Paper mesh", viewport);
             Stretch(paper.rectTransform);
+            foldPreview = Element<FoldPreviewGraphic>("Fold preview", playScreen);
+            CreatePlayHeader();
             playControls = Section("Play controls", playScreen);
             resultControls = Section("Result controls", playScreen);
             CreatePlayControls();
@@ -113,7 +111,7 @@ namespace CutNFold
             taskLabel = Label("Task", playScreen, "", 13, TextAnchor.MiddleLeft, Muted, true);
             Place(levelLabel, Inset, 17, 138, 35);
             Place(taskLabel, Inset, 48, 138, 23);
-            homeButton = IconButton("Home", "Home", playScreen, document.ShowMenu).image.rectTransform;
+            homeButton = IconButton("Home", "Home", playScreen, document.ShowLevelSelection).image.rectTransform;
             resultReset = IconButton("Reset result", "Reset", playScreen, document.Reset);
             Place(resultReset, 203, 25, 39, 39);
             Place(IconButton("Settings", "Settings", playScreen, OpenSettings), 246, 25, 39, 39);
