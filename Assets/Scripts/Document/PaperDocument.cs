@@ -5,15 +5,22 @@ using UnityEngine;
 namespace CutNFold
 {
     internal enum PaperMode { Fold, Cut, Select }
+    internal enum GameScreen { Menu, Levels, Gameplay }
 
     internal sealed class PaperDocument
     {
         private readonly GeometryCalculator geometry = new();
         private readonly ActionHistory history = new();
         private readonly Level[] levels = Level.CreateLevels();
+        private readonly bool[] completedLevels;
         private bool wasUnfolded;
 
         public event Action Changed;
+        public GameScreen CurrentScreen { get; private set; }
+        public bool SoundEnabled { get; private set; }
+        public bool VibrationEnabled { get; private set; }
+        public IReadOnlyList<Level> Levels => levels;
+        public int NextLevelIndex => Array.IndexOf(completedLevels, false);
         public int LevelIndex { get; private set; }
         public int TaskIndex { get; private set; }
         public Level CurrentLevel => levels[LevelIndex];
@@ -28,9 +35,59 @@ namespace CutNFold
         public float SolutionPercent { get; private set; }
         public bool Solved { get; private set; }
         public bool HasResult => wasUnfolded || Solved;
-        public bool IsGameOver => Solved && !HasNextTaskInLevel && !HasNextLevel;
+        public bool IsGameOver => Solved && !HasNextTaskInLevel && NextLevelIndex < 0;
 
-        public PaperDocument() => Publish();
+        public PaperDocument()
+        {
+            SoundEnabled = PlayerPrefs.GetInt(nameof(SoundEnabled), 1) != 0;
+            VibrationEnabled = PlayerPrefs.GetInt(nameof(VibrationEnabled), 1) != 0;
+            completedLevels = new bool[levels.Length];
+            for (int i = 0; i < completedLevels.Length; i++)
+                completedLevels[i] = PlayerPrefs.GetInt(LevelCompletionKey(i)) != 0;
+            Publish();
+        }
+
+        public bool IsLevelCompleted(int index) => completedLevels[index];
+
+        public void ShowMenu() => ShowScreen(GameScreen.Menu);
+        public void ShowLevelSelection() => ShowScreen(GameScreen.Levels);
+        public void StartGame() => StartLevel(Mathf.Max(0, NextLevelIndex));
+
+        public void StartNextLevel()
+        {
+            int index = NextLevelIndex;
+            if (index < 0) ShowLevelSelection();
+            else StartLevel(index);
+        }
+
+        public void StartLevel(int index)
+        {
+            if (index < 0 || index >= levels.Length) return;
+            CurrentScreen = GameScreen.Gameplay;
+            LevelIndex = index;
+            TaskIndex = 0;
+            Reset();
+        }
+
+        public void ToggleSound()
+        {
+            SoundEnabled = !SoundEnabled;
+            SaveFlag(nameof(SoundEnabled), SoundEnabled);
+            Changed?.Invoke();
+        }
+
+        public void ToggleVibration()
+        {
+            VibrationEnabled = !VibrationEnabled;
+            SaveFlag(nameof(VibrationEnabled), VibrationEnabled);
+            Changed?.Invoke();
+        }
+
+        private void ShowScreen(GameScreen screen)
+        {
+            CurrentScreen = screen;
+            Changed?.Invoke();
+        }
 
         public void CycleMode()
         {
@@ -55,7 +112,7 @@ namespace CutNFold
 
         public void Unfold()
         {
-            if (Folded) Apply(new PaperAction(ActionType.Unfold));
+            if (Folded || CutsUsed > 0) Apply(new PaperAction(ActionType.Unfold));
         }
 
         public void Undo()
@@ -69,12 +126,14 @@ namespace CutNFold
         public void AdvanceTask()
         {
             if (!Solved || IsGameOver) return;
-            if (HasNextTaskInLevel) TaskIndex++;
-            else
+            if (!HasNextTaskInLevel)
             {
-                LevelIndex++;
-                TaskIndex = 0;
+                if (HasNextLevel) StartLevel(LevelIndex + 1);
+                else StartNextLevel();
+                return;
             }
+
+            TaskIndex++;
             Reset();
         }
 
@@ -156,7 +215,24 @@ namespace CutNFold
             SolutionPercent = task.CalculateSolutionPercent(geometry.UnfoldedShape());
             Solved = !Folded && FoldsUsed <= task.MaxFolds && CutsUsed <= task.MaxCuts &&
                 task.IsSolved(SolutionPercent, fragmentCount);
+            if (CurrentScreen == GameScreen.Gameplay && Solved && !HasNextTaskInLevel)
+                CompleteLevel();
             Changed?.Invoke();
+        }
+
+        private void CompleteLevel()
+        {
+            if (completedLevels[LevelIndex]) return;
+            completedLevels[LevelIndex] = true;
+            SaveFlag(LevelCompletionKey(LevelIndex), true);
+        }
+
+        private static string LevelCompletionKey(int index) => $"LevelCompleted.{index}";
+
+        private static void SaveFlag(string key, bool value)
+        {
+            PlayerPrefs.SetInt(key, value ? 1 : 0);
+            PlayerPrefs.Save();
         }
     }
 }

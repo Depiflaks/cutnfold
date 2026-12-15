@@ -5,7 +5,7 @@ namespace CutNFold
 {
     internal sealed class PaperTask
     {
-        private const float RequiredPercent = 80f;
+        public const float RequiredPercent = 80f;
         public readonly string Name;
         public readonly string Hint;
         public readonly int MaxFolds;
