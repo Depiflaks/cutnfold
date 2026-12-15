@@ -13,8 +13,9 @@ namespace CutNFold
         private static readonly Color32 Pink = new(244, 142, 183, 255);
         private static readonly Color32 TargetTint = new(242, 120, 171, 106);
         private static readonly Color32 PaperShadow = new(150, 95, 57, 78);
-        internal static readonly Color32 FoldColor = new(159, 53, 98, 255);
-        private static readonly Color32 CutColor = new(130, 49, 79, 255);
+        private static readonly Color32 OutlineColor = new(159, 53, 98, 255);
+        internal static readonly Color32 FoldColor = new(71, 100, 142, 255);
+        internal static readonly Color32 CutColor = new(171, 67, 63, 255);
 
         private IReadOnlyList<PaperLayer> layers;
         private Rect paperBounds = Rect.MinMaxRect(-1.14f, -1.14f, 1.14f, 1.14f);
@@ -145,7 +146,7 @@ namespace CutNFold
         private void DrawOutline(VertexHelper mesh, PaperVertex[] face, float width)
         {
             for (int i = 0; i < face.Length; i++)
-                Stroke(mesh, ToLocal(face[i].Position), ToLocal(face[(i + 1) % face.Length].Position), width, FoldColor);
+                Stroke(mesh, ToLocal(face[i].Position), ToLocal(face[(i + 1) % face.Length].Position), width, OutlineColor);
         }
 
         private void DrawLayer(VertexHelper mesh, PaperLayer layer, bool bottom)

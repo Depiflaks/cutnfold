@@ -19,8 +19,6 @@ namespace CutNFold
                 Inset, 129, ContentWidth, 22, 0.31f);
             Place(TextButton("Играть", startScreen, document.ShowLevelSelection, Accent),
                 Inset, -2, ContentWidth, 52, 0.6f);
-            Place(Label("Footer", startScreen, "Головоломка из бумаги", 12, tint: Muted, body: true),
-                Inset, -59, ContentWidth, 24, 1);
         }
 
         private void CreateLevelScreen()
@@ -125,9 +123,9 @@ namespace CutNFold
 
         private void CreatePlayControls()
         {
-            Button mode = TextButton("Режим", playControls, document.CycleMode, Accent);
-            modeLabel = mode.GetComponentInChildren<Text>();
-            Place(mode, Inset, -68, 130, 48, 1);
+            modeButton = TextButton("Режим", playControls, document.CycleMode, PaperGraphic.FoldColor);
+            modeLabel = modeButton.GetComponentInChildren<Text>();
+            Place(modeButton, Inset, -68, 130, 48, 1);
             Button goal = TextButton("Цель", playControls, ToggleGoal, Cream);
             goalLabel = goal.GetComponentInChildren<Text>();
             Place(goal, 160, -68, 120, 48, 1);

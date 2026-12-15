@@ -38,6 +38,7 @@ namespace CutNFold
         private Button nextLevel;
         private Button resultReset;
         private Button resultAction;
+        private Button modeButton;
         private Text levelLabel;
         private Text taskLabel;
         private Text modeLabel;
@@ -269,6 +270,12 @@ namespace CutNFold
         private void RefreshMode()
         {
             PaperTask task = document.CurrentTask;
+            modeButton.image.color = document.Mode switch
+            {
+                PaperMode.Fold => PaperGraphic.FoldColor,
+                PaperMode.Cut => PaperGraphic.CutColor,
+                _ => Accent
+            };
             modeLabel.text = document.Mode switch
             {
                 PaperMode.Fold => $"Сгиб {document.FoldsUsed}/{task.MaxFolds}",
